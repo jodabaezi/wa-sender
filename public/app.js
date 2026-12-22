@@ -360,8 +360,8 @@ function renderWaTab() {
     : 'Desvincular / Cerrar sesión';
 }
 
-function renderContactsTab() {
-  const { headers, phoneColumn, contacts, stats } = state.sheets;
+function renderContactsSummary() {
+  const { contacts, stats } = state.sheets;
   const selectedValid = getSelectedValidContacts();
 
   // Tab badge
@@ -370,20 +370,6 @@ function renderContactsTab() {
     el.contactsTabBadge.classList.remove('hidden');
   } else {
     el.contactsTabBadge.classList.add('hidden');
-  }
-
-  // Phone column selector
-  if (headers.length === 0) {
-    el.phoneColumnSelect.innerHTML = '<option value="">Sin columnas aún</option>';
-    el.phoneColumnSelect.disabled = true;
-  } else {
-    el.phoneColumnSelect.disabled = false;
-    el.phoneColumnSelect.innerHTML = headers
-      .map((h) => {
-        const selectedAttr = h === phoneColumn ? ' selected' : '';
-        return `<option value="${escapeHtml(h)}"${selectedAttr}>${escapeHtml(h)}</option>`;
-      })
-      .join('');
   }
 
   // Summary chips
@@ -398,6 +384,27 @@ function renderContactsTab() {
   const allValidSelected =
     validContacts.length > 0 && selectedValid.length === validContacts.length;
   el.toggleSelectAllBtn.textContent = allValidSelected ? 'Ninguno' : 'Seleccionar todos';
+
+  renderPreview();
+  renderCampaignControls();
+}
+
+function renderContactsTab() {
+  const { headers, phoneColumn, contacts } = state.sheets;
+
+  // Phone column selector
+  if (headers.length === 0) {
+    el.phoneColumnSelect.innerHTML = '<option value="">Sin columnas aún</option>';
+    el.phoneColumnSelect.disabled = true;
+  } else {
+    el.phoneColumnSelect.disabled = false;
+    el.phoneColumnSelect.innerHTML = headers
+      .map((h) => {
+        const selectedAttr = h === phoneColumn ? ' selected' : '';
+        return `<option value="${escapeHtml(h)}"${selectedAttr}>${escapeHtml(h)}</option>`;
+      })
+      .join('');
+  }
 
   // Contact rows
   if (contacts.length === 0) {
@@ -440,8 +447,7 @@ function renderContactsTab() {
   }
 
   renderVariableChips();
-  renderPreview();
-  renderCampaignControls();
+  renderContactsSummary();
 }
 
 function renderVariableChips() {
@@ -627,6 +633,8 @@ function getItemBadgeMeta(item) {
   }
 }
 
+let lastCampaignItemsSignature = null;
+
 function renderCampaignMonitor() {
   const c = state.campaign;
   const total = c.total || 0;
@@ -657,6 +665,17 @@ function renderCampaignMonitor() {
   }
 
   const items = Array.isArray(c.items) ? c.items : [];
+  const itemsSignature = items
+    .map(
+      (i) =>
+        `${i.id}:${i.displayName || ''}:${i.normalizedPhone || ''}:${i.status}:${i.partsSent}/${i.partsTotal}:${i.error || ''}`
+    )
+    .join('|');
+  if (itemsSignature === lastCampaignItemsSignature) {
+    return;
+  }
+  lastCampaignItemsSignature = itemsSignature;
+
   if (items.length === 0) {
     el.campaignItemsList.innerHTML =
       '<div class="empty-state">Cuando inicies una campaña, acá vas a ver el estado de cada contacto.</div>';
@@ -941,7 +960,15 @@ function bindEvents() {
     for (const c of validContacts) {
       c.selected = nextValue;
     }
-    renderContactsTab();
+    const checkboxes = el.contactsList.querySelectorAll('input.contact-checkbox:not(:disabled)');
+    for (const checkbox of checkboxes) {
+      checkbox.checked = nextValue;
+      const row = checkbox.closest('.contact-row');
+      if (row) {
+        row.classList.toggle('is-selected', nextValue);
+      }
+    }
+    renderContactsSummary();
   });
 
   el.contactsList.addEventListener('change', (e) => {
@@ -951,7 +978,11 @@ function bindEvents() {
     const contact = state.sheets.contacts.find((c) => c.id === id);
     if (!contact || !contact.valid) return;
     contact.selected = checkbox.checked;
-    renderContactsTab();
+    const row = checkbox.closest('.contact-row');
+    if (row) {
+      row.classList.toggle('is-selected', contact.selected);
+    }
+    renderContactsSummary();
   });
 
   // Tab 3: Mensaje
