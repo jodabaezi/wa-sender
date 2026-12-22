@@ -394,7 +394,7 @@ function renderContactsTab() {
 
   // Phone column selector
   if (headers.length === 0) {
-    el.phoneColumnSelect.innerHTML = '<option value="">Sin columnas aún</option>';
+    el.phoneColumnSelect.innerHTML = '<option value="">Sin columnas</option>';
     el.phoneColumnSelect.disabled = true;
   } else {
     el.phoneColumnSelect.disabled = false;
