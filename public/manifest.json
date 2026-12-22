@@ -1,0 +1,11 @@
+{
+  "name": "WA Sender Local",
+  "short_name": "WA Sender",
+  "description": "Enviador personalizado de mensajes de WhatsApp local desde Termux",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f7f6",
+  "lang": "es"
+}

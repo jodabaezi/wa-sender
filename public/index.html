@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>WA Sender Local</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Sticky Status Bar -->
+      <header class="topbar" role="banner">
+        <div class="topbar-main">
+          <div class="brand">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 2L11 13" />
+                <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+              </svg>
+            </span>
+            <h1 class="brand-title">WA Sender</h1>
+          </div>
+
+          <div class="topbar-badges">
+            <button
+              id="headerCampaignPill"
+              type="button"
+              class="status-pill status-pill--campaign hidden"
+              aria-label="Ver progreso del envío"
+            >
+              <span class="status-dot"></span>
+              <span id="headerCampaignText">Enviando 0/0</span>
+            </button>
+
+            <button
+              id="headerWaBadge"
+              type="button"
+              class="status-pill status-pill--disconnected"
+              aria-live="polite"
+            >
+              <span class="status-dot"></span>
+              <span id="headerWaText">Desconectado</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="main-content" id="mainContent">
+        <!-- TAB 1: CONEXIÓN -->
+        <section
+          id="panel-conexion"
+          class="tab-panel active"
+          role="tabpanel"
+          aria-labelledby="tab-conexion"
+        >
+          <div class="panel-header">
+            <h2 class="panel-title">Conexión de WhatsApp</h2>
+            <p class="panel-subtitle">
+              Vinculá tu WhatsApp con código de 8 dígitos desde este mismo celular.
+            </p>
+          </div>
+
+          <div id="waErrorAlert" class="alert alert--error hidden" role="alert">
+            <div class="alert-title">Atención</div>
+            <div id="waErrorText" class="alert-body"></div>
+          </div>
+
+          <div id="waConnectedCard" class="card card--connected hidden">
+            <div class="connected-row">
+              <div class="connected-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <div class="connected-info">
+                <div class="connected-label">Sesión activa</div>
+                <div id="waConnectedPhone" class="connected-phone mono">Conectado</div>
+              </div>
+            </div>
+            <p class="helper-text">
+              Ya podés cargar tus contactos, redactar el mensaje e iniciar el envío.
+            </p>
+          </div>
+
+          <div id="pairingCodeCard" class="card card--pairing hidden" aria-live="polite">
+            <div class="pairing-header">
+              <span class="pairing-eyebrow">Código de vinculación</span>
+              <span class="pairing-badge">Expira en ~2 min</span>
+            </div>
+            <div id="pairingCodeValue" class="pairing-code mono">---- ----</div>
+            <button id="copyPairingCodeBtn" type="button" class="btn btn--light btn--full">
+              Copiar código
+            </button>
+            <ol class="micro-guide">
+              <li>Abrí <strong>WhatsApp</strong> en tu teléfono.</li>
+              <li>Entrá a <strong>Dispositivos vinculados</strong> &rarr; <strong>Vincular un dispositivo</strong> &rarr; <strong>Vincular con número de teléfono</strong>.</li>
+              <li>Pegá este código para confirmar.</li>
+            </ol>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Vincular nuevo dispositivo</h3>
+            <form id="pairForm" class="stack-md" novalidate>
+              <div class="field">
+                <label class="field-label" for="pairPhoneInput">
+                  Tu número de WhatsApp (con código de país)
+                </label>
+                <input
+                  id="pairPhoneInput"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  class="input mono"
+                  placeholder="595981123456"
+                />
+                <span class="field-hint">
+                  Solo números, incluyendo código de país (ej. 595 para Paraguay).
+                </span>
+              </div>
+              <button id="pairSubmitBtn" type="submit" class="btn btn--primary btn--full">
+                Obtener código de 8 dígitos
+              </button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Sesión guardada</h3>
+            <div class="actions-stack">
+              <button id="reconnectBtn" type="button" class="btn btn--secondary btn--full">
+                Reconectar sesión guardada
+              </button>
+              <button id="logoutBtn" type="button" class="btn btn--danger-outline btn--full">
+                Desvincular / Cerrar sesión
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: CONTACTOS -->
+        <section
+          id="panel-contactos"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-contactos"
+        >
+          <div class="panel-header">
+            <h2 class="panel-title">Contactos desde Google Sheets</h2>
+            <p class="panel-subtitle">
+              Copiá las filas de tu planilla y pegalas acá para detectar columnas y números.
+            </p>
+          </div>
+
+          <div class="card stack-md">
+            <div class="card-head-row">
+              <label class="card-title" for="sheetsInput">Pegar tabla</label>
+              <button id="clearSheetsBtn" type="button" class="btn btn--ghost btn--sm">
+                Limpiar
+              </button>
+            </div>
+            <textarea
+              id="sheetsInput"
+              class="textarea textarea--sheets"
+              rows="5"
+              placeholder="Pegá acá directamente las filas copiadas desde Google Sheets (incluyendo la primera fila con los títulos)..."
+            ></textarea>
+
+            <div class="controls-grid">
+              <div class="field">
+                <label class="field-label" for="phoneColumnSelect">Columna de teléfono</label>
+                <select id="phoneColumnSelect" class="select" disabled>
+                  <option value="">Sin columnas aún</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label" for="countryCodeInput">Código de país</label>
+                <input
+                  id="countryCodeInput"
+                  type="text"
+                  inputmode="numeric"
+                  class="input mono"
+                  placeholder="595"
+                  maxlength="5"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="card stack-md">
+            <div class="stats-chips" aria-label="Resumen de contactos">
+              <div class="stat-chip">
+                <span class="stat-chip-label">Total</span>
+                <strong id="statTotal" class="stat-chip-val">0</strong>
+              </div>
+              <div class="stat-chip stat-chip--ok">
+                <span class="stat-chip-label">Válidos</span>
+                <strong id="statValid" class="stat-chip-val">0</strong>
+              </div>
+              <div class="stat-chip stat-chip--err">
+                <span class="stat-chip-label">Inválidos</span>
+                <strong id="statInvalid" class="stat-chip-val">0</strong>
+              </div>
+              <div class="stat-chip stat-chip--accent">
+                <span class="stat-chip-label">Seleccionados</span>
+                <strong id="statSelected" class="stat-chip-val">0</strong>
+              </div>
+            </div>
+
+            <div class="card-head-row">
+              <h3 class="card-title">Lista de destinatarios</h3>
+              <button
+                id="toggleSelectAllBtn"
+                type="button"
+                class="btn btn--secondary btn--sm"
+                disabled
+              >
+                Seleccionar todos
+              </button>
+            </div>
+
+            <div id="contactsList" class="contacts-list" role="list">
+              <div class="empty-state">
+                Pegá filas de Google Sheets arriba para ver los contactos detectados.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: MENSAJE -->
+        <section
+          id="panel-mensaje"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-mensaje"
+        >
+          <div class="panel-header">
+            <h2 class="panel-title">Plantilla del mensaje</h2>
+            <p class="panel-subtitle">
+              Insertá variables de tus columnas y revisá exactamente cómo saldrá cada parte.
+            </p>
+          </div>
+
+          <div class="card stack-md">
+            <div class="vars-section">
+              <div class="field-label">Variables disponibles</div>
+              <p class="field-hint">
+                Tocá una variable para insertarla en <strong>negrita</strong> con espacios automáticos.
+              </p>
+              <div id="variableChips" class="chips-bar" role="group" aria-label="Insertar variable">
+                <span class="chips-empty">
+                  Cargá contactos en la pestaña Contactos para ver sus columnas acá.
+                </span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="templateTextarea">Texto del mensaje</label>
+              <textarea
+                id="templateTextarea"
+                class="textarea textarea--message"
+                rows="7"
+                placeholder="Hola *{{Nombre}}*, te escribimos para recordarte..."
+              ></textarea>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stack-sm">
+              <label class="toggle-row" for="splitByParagraphInput">
+                <span class="toggle-text">
+                  <span class="toggle-title">Dividir mensaje por párrafos (enviar en partes)</span>
+                  <span class="toggle-desc">Envía cada bloque como un mensaje separado, más natural.</span>
+                </span>
+                <input id="splitByParagraphInput" type="checkbox" class="switch-input" checked />
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+
+              <div id="splitModeRow" class="field">
+                <label class="field-label" for="splitModeSelect">Modo de división</label>
+                <select id="splitModeSelect" class="select">
+                  <option value="paragraph">Por párrafo (línea en blanco)</option>
+                  <option value="line">Por cada salto de línea</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="card stack-md">
+            <div class="preview-header">
+              <div>
+                <h3 class="card-title">Vista previa en vivo</h3>
+                <div id="previewRecipient" class="preview-recipient">
+                  Sin contactos cargados
+                </div>
+              </div>
+              <div class="preview-nav">
+                <button
+                  id="previewPrevBtn"
+                  type="button"
+                  class="btn btn--secondary btn--icon"
+                  aria-label="Contacto anterior"
+                  disabled
+                >
+                  &lsaquo;
+                </button>
+                <span id="previewCounter" class="preview-counter mono">0 / 0</span>
+                <button
+                  id="previewNextBtn"
+                  type="button"
+                  class="btn btn--secondary btn--icon"
+                  aria-label="Contacto siguiente"
+                  disabled
+                >
+                  &rsaquo;
+                </button>
+              </div>
+            </div>
+
+            <div id="previewParts" class="preview-parts">
+              <div class="empty-state">
+                Escribí tu mensaje arriba para ver las partes y las negritas en tiempo real.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: ENVIAR -->
+        <section
+          id="panel-enviar"
+          class="tab-panel"
+          role="tabpanel"
+          aria-labelledby="tab-enviar"
+        >
+          <div class="panel-header">
+            <h2 class="panel-title">Enviar y monitorear</h2>
+            <p class="panel-subtitle">
+              Ajustá los tiempos entre envíos y seguí el progreso en tiempo real.
+            </p>
+          </div>
+
+          <!-- Tiempos y Pausas -->
+          <div class="card stack-md">
+            <h3 class="card-title">Tiempos y Pausas</h3>
+
+            <div class="timing-group">
+              <div class="timing-label">Entre partes de un mismo mensaje</div>
+              <div class="range-grid">
+                <div class="field">
+                  <label class="field-label" for="partDelayMinInput">Mín (seg)</label>
+                  <input
+                    id="partDelayMinInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="120"
+                    class="input mono"
+                  />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="partDelayMaxInput">Máx (seg)</label>
+                  <input
+                    id="partDelayMaxInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="120"
+                    class="input mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <label class="toggle-row" for="simulateTypingInput">
+              <span class="toggle-text">
+                <span class="toggle-title">Simular 'escribiendo...' antes de enviar</span>
+                <span class="toggle-desc">Muestra el estado escribiendo brevemente antes de cada parte.</span>
+              </span>
+              <input id="simulateTypingInput" type="checkbox" class="switch-input" checked />
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+
+            <div class="divider"></div>
+
+            <div class="timing-group">
+              <div class="timing-label">Entre contactos</div>
+              <div class="range-grid">
+                <div class="field">
+                  <label class="field-label" for="contactDelayMinInput">Mín (seg)</label>
+                  <input
+                    id="contactDelayMinInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="600"
+                    class="input mono"
+                  />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="contactDelayMaxInput">Máx (seg)</label>
+                  <input
+                    id="contactDelayMaxInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="600"
+                    class="input mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="stack-sm">
+              <label class="toggle-row" for="batchPauseEnabledInput">
+                <span class="toggle-text">
+                  <span class="toggle-title">Pausa de lote</span>
+                  <span class="toggle-desc">Hace un descanso más largo cada cierta cantidad de contactos.</span>
+                </span>
+                <input id="batchPauseEnabledInput" type="checkbox" class="switch-input" checked />
+                <span class="switch-track" aria-hidden="true"></span>
+              </label>
+
+              <div id="batchSettingsRow" class="range-grid">
+                <div class="field">
+                  <label class="field-label" for="batchSizeInput">Cada (contactos)</label>
+                  <input
+                    id="batchSizeInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="500"
+                    class="input mono"
+                  />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="batchPauseSecInput">Descansar (seg)</label>
+                  <input
+                    id="batchPauseSecInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="3600"
+                    class="input mono"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Campaign Controls -->
+          <div class="card stack-md">
+            <div id="pauseBanner" class="alert alert--warning hidden" role="status">
+              <div class="alert-title">Campaña en pausa</div>
+              <div id="pauseBannerText" class="alert-body"></div>
+            </div>
+
+            <div id="startHint" class="helper-text"></div>
+
+            <div class="campaign-actions" id="campaignActions">
+              <button id="startCampaignBtn" type="button" class="btn btn--primary btn--full">
+                Iniciar envío (0 contactos)
+              </button>
+              <div id="runningActions" class="actions-row hidden">
+                <button id="pauseCampaignBtn" type="button" class="btn btn--warning btn--full">
+                  Pausar
+                </button>
+                <button id="cancelCampaignBtn" type="button" class="btn btn--danger-outline btn--full">
+                  Cancelar
+                </button>
+              </div>
+              <div id="pausedActions" class="actions-row hidden">
+                <button id="resumeCampaignBtn" type="button" class="btn btn--primary btn--full">
+                  Reanudar
+                </button>
+                <button id="cancelPausedBtn" type="button" class="btn btn--danger-outline btn--full">
+                  Cancelar
+                </button>
+              </div>
+              <button
+                id="retryFailedBtn"
+                type="button"
+                class="btn btn--secondary btn--full hidden"
+              >
+                Reintentar fallidos (0)
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Monitor -->
+          <div class="card stack-md">
+            <div class="card-head-row">
+              <h3 class="card-title">Monitor en vivo</h3>
+              <span id="campaignStateBadge" class="badge badge--neutral">En espera</span>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span id="progressText" class="progress-text">0 de 0 procesados</span>
+                <strong id="progressPercent" class="progress-percent mono">0%</strong>
+              </div>
+              <div
+                class="progress-bar"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                id="progressBar"
+              >
+                <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="monitor-stats">
+              <div class="monitor-stat monitor-stat--ok">
+                <span class="monitor-stat-label">Enviados</span>
+                <strong id="monSent" class="monitor-stat-val">0</strong>
+              </div>
+              <div class="monitor-stat">
+                <span class="monitor-stat-label">Pendientes</span>
+                <strong id="monPending" class="monitor-stat-val">0</strong>
+              </div>
+              <div class="monitor-stat monitor-stat--warn">
+                <span class="monitor-stat-label">Sin WA</span>
+                <strong id="monNoWa" class="monitor-stat-val">0</strong>
+              </div>
+              <div class="monitor-stat monitor-stat--err">
+                <span class="monitor-stat-label">Errores</span>
+                <strong id="monFailed" class="monitor-stat-val">0</strong>
+              </div>
+            </div>
+
+            <div class="activity-box" aria-live="polite">
+              <div class="activity-main">
+                <span class="activity-label">Actividad</span>
+                <div id="activityText" class="activity-text">Listo para enviar</div>
+              </div>
+              <div id="countdownPill" class="countdown-pill mono hidden">0s</div>
+            </div>
+
+            <div id="campaignItemsList" class="campaign-items" role="list">
+              <div class="empty-state">
+                Cuando inicies una campaña, acá vas a ver el estado de cada contacto.
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Mobile Navigation / Desktop Segmented Tabs -->
+      <nav class="tabbar" role="tablist" aria-label="Navegación principal">
+        <button
+          id="tab-conexion"
+          type="button"
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panel-conexion"
+          data-tab="conexion"
+        >
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+          </span>
+          <span class="tab-label">1. Conexión</span>
+        </button>
+
+        <button
+          id="tab-contactos"
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-contactos"
+          data-tab="contactos"
+        >
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </span>
+          <span class="tab-label">2. Contactos</span>
+          <span id="contactsTabBadge" class="tab-badge hidden">0</span>
+        </button>
+
+        <button
+          id="tab-mensaje"
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-mensaje"
+          data-tab="mensaje"
+        >
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </span>
+          <span class="tab-label">3. Mensaje</span>
+        </button>
+
+        <button
+          id="tab-enviar"
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panel-enviar"
+          data-tab="enviar"
+        >
+          <span class="tab-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+          </span>
+          <span class="tab-label">4. Enviar</span>
+          <span id="sendTabDot" class="tab-live-dot hidden" aria-hidden="true"></span>
+        </button>
+      </nav>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
