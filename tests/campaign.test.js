@@ -630,4 +630,91 @@ describe('CampaignRunner', () => {
     assert.equal(done.items[0].status, 'failed');
     assert.equal(done.items[0].error, 'Mensaje vacío tras reemplazar variables');
   });
+
+  it('does not duplicate the just-sent part on rapid pause() + resume() while sendText() is in flight', async () => {
+    let releaseFirstSend;
+    let releaseFinalSend;
+    let firstSendStarted;
+    let finalSendStarted;
+
+    const firstSendEntered = new Promise((resolve) => {
+      firstSendStarted = resolve;
+    });
+    const finalSendEntered = new Promise((resolve) => {
+      finalSendStarted = resolve;
+    });
+
+    const waClient = createMockWaClient({
+      async sendText(jid, text) {
+        if (jid === '595981000001@s.whatsapp.net' && text === 'Parte 1') {
+          firstSendStarted();
+          await new Promise((resolve) => {
+            releaseFirstSend = resolve;
+          });
+        } else if (jid === '595981000001@s.whatsapp.net' && text === 'Parte 2') {
+          finalSendStarted();
+          await new Promise((resolve) => {
+            releaseFinalSend = resolve;
+          });
+        }
+      }
+    });
+
+    const runner = new CampaignRunner({
+      waClient,
+      sleepFn: async () => {},
+      randomFn: () => 0
+    });
+
+    const contacts = makeContacts([
+      { normalizedPhone: '595981000001', name: 'Juan' },
+      { normalizedPhone: '595981000002', name: 'Ana' }
+    ]);
+
+    runner.start({
+      contacts,
+      template: 'Parte 1\n\nParte 2',
+      settings: {
+        splitByParagraph: true,
+        splitMode: 'paragraph',
+        partDelayMinSec: 0,
+        partDelayMaxSec: 0,
+        contactDelayMinSec: 0,
+        contactDelayMaxSec: 0,
+        batchPauseEnabled: false,
+        simulateTyping: true
+      }
+    });
+
+    // Rapid pause + resume while Part 1 of contact 1 is in flight
+    await firstSendEntered;
+    runner.pause('Pausa rápida en parte 1');
+    runner.resume();
+    releaseFirstSend();
+
+    // Rapid pause + resume while final Part 2 of contact 1 is in flight
+    await finalSendEntered;
+    runner.pause('Pausa rápida en parte 2');
+    runner.resume();
+    releaseFinalSend();
+
+    const done = await waitForState(runner, 'completed');
+    assert.equal(done.sent, 2);
+    assert.equal(done.failed, 0);
+    assert.equal(done.items[0].status, 'sent');
+    assert.equal(done.items[0].partsSent, 2);
+    assert.equal(done.items[1].status, 'sent');
+    assert.equal(done.items[1].partsSent, 2);
+
+    const sends = waClient.calls.filter((c) => c.type === 'send');
+    assert.deepEqual(
+      sends.map((s) => [s.jid, s.text]),
+      [
+        ['595981000001@s.whatsapp.net', 'Parte 1'],
+        ['595981000001@s.whatsapp.net', 'Parte 2'],
+        ['595981000002@s.whatsapp.net', 'Parte 1'],
+        ['595981000002@s.whatsapp.net', 'Parte 2']
+      ]
+    );
+  });
 });

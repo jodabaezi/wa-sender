@@ -443,14 +443,20 @@ export class CampaignRunner extends EventEmitter {
 
           await this._waClient.sendText(jid, parts[i], { simulateTyping, typingMs });
 
+          item.partsSent = i + 1;
+          const completedItem = item.partsSent >= parts.length;
+
           if (runId !== this._runId) {
+            if (completedItem) {
+              item.status = 'sent';
+              item.error = null;
+              item.sentAt = new Date().toISOString();
+            }
             return;
           }
 
-          item.partsSent = i + 1;
-
           if (this._state !== 'running') {
-            if (item.partsSent >= parts.length) {
+            if (completedItem) {
               item.status = 'sent';
               item.error = null;
               item.sentAt = new Date().toISOString();
